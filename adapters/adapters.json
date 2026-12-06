@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "protocol": "ITerminalHandoff3",
+  "adapters": [
+    {
+      "id": "windows-terminal",
+      "name": "Windows Terminal",
+      "clsid": "{E12CFF52-A866-4C77-9A90-F570A7AA2C6B}",
+      "status": "native",
+      "notes": "Windows Terminal implements the Windows terminal handoff interface. Requires Windows Terminal to be installed and its packaged COM registration to be available."
+    },
+    {
+      "id": "wezterm-experimental",
+      "name": "WezTerm (experimental implementation)",
+      "clsid": "{8B7D4E2A-3F5C-4D1B-9A6E-7C2B5F8D1E4A}",
+      "status": "experimental",
+      "notes": "This CLSID comes from an unmerged WezTerm terminal-host implementation attempt. Stock WezTerm builds should not be assumed to support it. The adapter is usable only with a build that registers this class and implements ITerminalHandoff3."
+    },
+    {
+      "id": "tabby",
+      "name": "Tabby",
+      "clsid": null,
+      "status": "adapter-required",
+      "notes": "Tabby does not currently expose a verified ITerminalHandoff3 COM class. It needs a native adapter that receives the handed-off pipes and connects them to an xterm.js Tabby session, likely through a node-pty/native addon integration."
+    }
+  ]
+}
