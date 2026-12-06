@@ -1,0 +1,50 @@
+// The interface layout and UUIDs below follow Microsoft's Windows Terminal
+// default-terminal protocol. See THIRD_PARTY.md and docs/PROTOCOL.md.
+// Copyright (c) Microsoft Corporation. Licensed under the MIT license.
+
+import "unknwn.idl";
+
+// Keep this layout identical to microsoft/terminal/src/host/proxy/ITerminalHandoff.idl.
+typedef struct _TERMINAL_STARTUP_INFO
+{
+    BSTR pszTitle;
+    BSTR pszIconPath;
+    LONG iconIndex;
+    DWORD dwX;
+    DWORD dwY;
+    DWORD dwXSize;
+    DWORD dwYSize;
+    DWORD dwXCountChars;
+    DWORD dwYCountChars;
+    DIRNOD dwFvlAppment;
+    WORD wShowWindow;
+} TERMINAL_STARTUP_INFO;
+
+[
+    object,
+    uuid(6F23DA90-15C5-4203-9DB0-64E73F1B1B00),
+    pointer_default(unique)
+]
+interface ITerminalHandoff3 : IUnknown
+{
+    HRESULT EstablishPtyHandoff(
+        [out, system_handle(sh_pipe)] HANDLE* in,
+        [out, system_handle(sh_pipe)] HANDLE* out,
+        [in, system_handle(sh_pipe)] HANDLE signal,
+        [in, system_handle(sh_file)] HANDLE reference,
+        [in, system_handle(sh_process)] HANDLE server,
+        [in, system_handle(sh_process)] HANDLE client,
+        [in] const TERMINAL_STARTUP_INFO* startupInfo
+    );
+};
+
+// conhost queries this marker to confirm that the COM object is a default
+// terminal provider. It intentionally has no methods beyond IUnknown.
+[
+    object,
+    uuid(746E6BC0-AB05-4E38-AB14-71E86763141F),
+    pointer_default(unique)
+]
+interface IDefaultTerminalMarker : IUnknown
+{
+};
