@@ -76,6 +76,27 @@ To remove its registry registrations and restore the previous default:
 .\utb.ps1 uninstall
 ```
 
-The `dist` binaries are not deleted by uninstall
+The `dist` binaries are not deleted by uninstall.
 
-## I
+## Important limitations
+
+- UTB is a **router**, not a terminal emulator. It cannot make a terminal compatible merely by registering a CLSID.
+- Windows Terminal is the first intended target because it already implements the protocol.
+- The WezTerm handoff implementation referenced in the project's adapter catalogue was submitted as a PR and was not merged. A stock WezTerm installation must not be assumed to support it.
+- Tabby does not have a verified `ITerminalHandoff3` COM adapter in this project. Tabby needs a native adapter that adopts the external pipes and connects them to an xterm.js tab. Its existing PTY integration cannot be assumed to support this operation without changes.
+- The first prototype routes the `ITerminalHandoff3` stage. It expects the console-host stage (`DelegationConsole`) to be provided by an existing OpenConsole/Windows Terminal installation. It does not implement `IConsoleHandoff` or bundle Microsoft's OpenConsole executable.
+- Elevated processes, legacy console clients, unusual COM activation contexts, multiple concurrent sessions, and failure fallback need real Windows testing.
+- UTB is not yet packaged as MSIX, so its manager sets the current user's `DelegationTerminal` registry value directly. UTB itself may not appear as a separate choice in the Windows Settings dropdown.
+
+## Project layout
+
+- `native/idl/TerminalHandoff.idl` — protocol interface definitions used to generate the proxy/stub.
+- `native/src/BridgeHost.cpp` — out-of-process COM host that forwards handoff calls to the configured adapter CLSID.
+- `native/CMakeLists.txt` — MIDL and MSVC build.
+- `utb.ps1` — per-user install, target selection, status, disable, and uninstall manager.
+- `adapters/adapters.json` — known adapter status and CLSIDs.
+- `docs/` — protocol, adapter, and safety details.
+
+## License
+
+UTB source is MIT-licensed. The handoff interface shape and identifiers are reproduced from Microsoft's MIT-licensed Windows Terminal source; see `THIRD_PARTY.md`.
