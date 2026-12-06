@@ -16,7 +16,8 @@ typedef struct _TERMINAL_STARTUP_INFO
     DWORD dwYSize;
     DWORD dwXCountChars;
     DWORD dwYCountChars;
-    DIRNOD dwFvlAppment;
+    DWORD dwFillAttribute;
+    DWORD dwFlags;
     WORD wShowWindow;
 } TERMINAL_STARTUP_INFO;
 
