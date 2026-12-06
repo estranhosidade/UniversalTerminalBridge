@@ -1,0 +1,78 @@
+name: Windows x64 build
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows-x64:
+    name: Build native COM components (Windows x64)
+    runs-on: windows-2022
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up MSVC and Windows SDK environment
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Verify adapter metadata
+        run: python tests/verify_metadata.py
+
+      - name: Validate PowerShell scripts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($path in @('build.ps1', 'utb.ps1')) {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile(
+              (Join-Path $PWD $path), [ref]$tokens, [ref]$errors
+            ) | Out-Null
+            if ($errors.Count -gt 0) {
+              $errors | ForEach-Object { Write-Error $_ }
+              throw "PowerShell parser reported errors in $path"
+            }
+            Write-Host "PowerShell syntax OK: $path"
+          }
+
+      - name: Configure native build
+        run: cmake -S native -B build -A x64
+
+      - name: Compile COM host and proxy/stub
+        run: cmake --build build --config Release --parallel
+
+      - name: Stage release files
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $output = Join-Path $PWD 'build/out/Release'
+          $dist = Join-Path $PWD 'dist'
+          New-Item -ItemType Directory -Path $dist -Force | Out-Null
+          foreach ($file in @('UniversalTerminalBridgeHost.exe', 'UniversalTerminalBridgeProxy.dll')) {
+            $source = Join-Path $output $file
+            if (-not (Test-Path $source)) { throw "Expected build output was not produced: $source" }
+            Copy-Item -LiteralPath $source -Destination $dist -Force
+          }
+          Copy-Item README.md, LICENSE, THIRD_PARTY.md, utb.ps1 -Destination $dist -Force
+          Copy-Item adapters, docs -Destination $dist -Recurse -Force
+          Compress-Archive -Path (Join-Path $dist '*') -DestinationPath (Join-Path $PWD 'UniversalTerminalBridge-windows-x64.zip') -Force
+
+      - name: Upload Windows x64 build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: UniversalTerminalBridge-windows-x64
+          path: UniversalTerminalBridge-windows-x64.zip
+          if-no-files-found: error
+          retention-days: 14
