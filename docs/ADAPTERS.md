@@ -18,7 +18,15 @@ The COM interface definitions and parameter direction/handle types must match Mi
 
 ## Windows Terminal
 
-Windows Terminal already implements the handoff protocol. Its terminal CLSID is `{E12CFF52-A866-4C77-9A90-F570A7AA2C6B}` in the current package manifest. This is the first intended UTB target and is useful for validating the forwarding router.
+Windows Terminal's Stable, Preview, and Canary packages all implement `ITerminalHandoff3`. Each branded package has its own terminal CLSID and paired console-host CLSID:
+
+| Package | Terminal CLSID (`DelegationTerminal`) | Console CLSID (`DelegationConsole`) |
+|---|---|---|
+| Stable | `{E12CFF52-A866-4C77-9A90-F570A7AA2C6B}` | `{2EACA947-7F5F-4CFA-BA87-8F7FBEEFBE69}` |
+| Preview | `{86633F1F-6454-40EC-89CE-DA4EBA977EE2}` | `{06EC847C-C0A5-46B8-92CB-7C92F6E35CD5}` |
+| Canary | `{1706609C-A4CE-4C0D-B7D2-C19BF66398A5}` | `{A854D02A-F2FE-44A5-BB24-D03F4CF830D4}` |
+
+Use the adapter id matching the package selected as the Windows default terminal. UTB checks that the registered console CLSID matches the selected package before it changes the default-terminal value. Canary is a fast-moving pre-release channel and may change independently of Stable.
 
 ## WezTerm
 
