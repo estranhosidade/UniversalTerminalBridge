@@ -138,7 +138,7 @@ function Show-Adapters {
             'experimental' { 'Experimental / non-stock build' }
             default { 'Adapter implementation required' }
         }
-        Write-Host ("  {0,-24} {1} — {2}" -f $adapter.id, $adapter.name, $status)
+        Write-Host ("  {0,-24} {1} - {2}" -f $adapter.id, $adapter.name, $status)
         if ($adapter.clsid) { Write-Host ("  {0,-24} CLSID {1}" -f '', $adapter.clsid) }
     }
     Write-Host ''
