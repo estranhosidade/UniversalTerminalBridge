@@ -103,10 +103,16 @@ function Resolve-Target([string]$Value) {
         if ([string]::IsNullOrWhiteSpace([string]$match.clsid)) {
             throw "$($match.name) has no registered ITerminalHandoff3 adapter yet. $($match.notes)"
         }
-        return [pscustomobject]@{ Id = $match.id; Name = $match.name; Clsid = (Normalize-Clsid $match.clsid); Notes = $match.notes }
+        return [pscustomobject]@{
+            Id = $match.id
+            Name = $match.name
+            Clsid = (Normalize-Clsid $match.clsid)
+            ConsoleClsid = [string]$match.consoleClsid
+            Notes = $match.notes
+        }
     }
     $raw = Normalize-Clsid $Value
-    return [pscustomobject]@{ Id = 'custom'; Name = 'Custom terminal adapter'; Clsid = $raw; Notes = 'User-supplied COM adapter.' }
+    return [pscustomobject]@{ Id = 'custom'; Name = 'Custom terminal adapter'; Clsid = $raw; ConsoleClsid = $null; Notes = 'User-supplied COM adapter.' }
 }
 
 function Test-Target([string]$TargetClsid) {
@@ -180,15 +186,14 @@ function Install-Bridge {
         throw 'No active DelegationConsole CLSID was found. First set Windows Terminal as the current default terminal, or pass -ConsoleClsid with an installed OpenConsole host CLSID. The bridge deliberately does not guess or overwrite this console-host registration.'
     }
 
-    # Windows Terminal uses a paired console-host CLSID. Do not combine its
-    # terminal handoff adapter with the legacy Windows Console Host CLSID.
-    if ($target.Clsid -ieq $script:WindowsTerminalClsid -and
-        $consoleValue -ine '{2EACA947-7F5F-4CFA-BA87-8F7FBEEFBE69}') {
-        throw ("The current DelegationConsole CLSID ({0}) belongs to a different console host. " +
-            "For the Windows Terminal adapter, first open Windows Terminal > Settings > Startup " +
-            "and set Default terminal application to Windows Terminal. This sets the matching " +
-            "console host CLSID. Then rerun status and install. Expected DelegationConsole: " +
-            "{2EACA947-7F5F-4CFA-BA87-8F7FBEEFBE69}.") -f $consoleValue
+    # Branded Windows Terminal packages use matched console-host and terminal
+    # CLSIDs. Validate the pair before changing DelegationTerminal.
+    $expectedConsoleClsid = [string]$target.ConsoleClsid
+    if (-not [string]::IsNullOrWhiteSpace($expectedConsoleClsid) -and
+        $consoleValue -ine (Normalize-Clsid $expectedConsoleClsid)) {
+        throw ("The current DelegationConsole CLSID ({0}) does not match the selected {1} adapter. " +
+            "Set {1} as the default terminal application in its Startup settings, then rerun " +
+            "status and install. Expected DelegationConsole: {2}.") -f $consoleValue, $target.Name, $expectedConsoleClsid
     }
 
     $existingHost = Get-RegValue "$($script:BridgeClsidKey)\LocalServer32" ''
