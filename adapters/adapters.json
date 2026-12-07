@@ -7,7 +7,24 @@
       "name": "Windows Terminal",
       "clsid": "{E12CFF52-A866-4C77-9A90-F570A7AA2C6B}",
       "status": "native",
-      "notes": "Windows Terminal implements the Windows terminal handoff interface. Requires Windows Terminal to be installed and its packaged COM registration to be available."
+      "notes": "Windows Terminal implements the Windows terminal handoff interface. Requires Windows Terminal to be installed and its packaged COM registration to be available.",
+      "consoleClsid": "{2EACA947-7F5F-4CFA-BA87-8F7FBEEFBE69}"
+    },
+    {
+      "id": "windows-terminal-preview",
+      "name": "Windows Terminal Preview",
+      "clsid": "{86633F1F-6454-40EC-89CE-DA4EBA977EE2}",
+      "consoleClsid": "{06EC847C-C0A5-46B8-92CB-7C92F6E35CD5}",
+      "status": "native",
+      "notes": "Windows Terminal Preview implements ITerminalHandoff3. Requires the Preview package to be installed and its COM registration to be available."
+    },
+    {
+      "id": "windows-terminal-canary",
+      "name": "Windows Terminal Canary",
+      "clsid": "{1706609C-A4CE-4C0D-B7D2-C19BF66398A5}",
+      "consoleClsid": "{A854D02A-F2FE-44A5-BB24-D03F4CF830D4}",
+      "status": "native",
+      "notes": "Windows Terminal Canary implements ITerminalHandoff3. This is a fast-moving pre-release build; requires the Canary package to be installed and registered."
     },
     {
       "id": "wezterm-experimental",
