@@ -58,16 +58,18 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $output = Join-Path $PWD 'build/out/Release'
-          $dist = Join-Path $PWD 'dist'
+          $package = Join-Path $PWD 'release-package'
+          $dist = Join-Path $package 'dist'
+          if (Test-Path $package) { Remove-Item -LiteralPath $package -Recurse -Force }
           New-Item -ItemType Directory -Path $dist -Force | Out-Null
           foreach ($file in @('UniversalTerminalBridgeHost.exe', 'UniversalTerminalBridgeProxy.dll')) {
             $source = Join-Path $output $file
             if (-not (Test-Path $source)) { throw "Expected build output was not produced: $source" }
             Copy-Item -LiteralPath $source -Destination $dist -Force
           }
-          Copy-Item README.md, LICENSE, THIRD_PARTY.md, utb.ps1 -Destination $dist -Force
-          Copy-Item adapters, docs -Destination $dist -Recurse -Force
-          Compress-Archive -Path (Join-Path $dist '*') -DestinationPath (Join-Path $PWD 'UniversalTerminalBridge-windows-x64.zip') -Force
+          Copy-Item README.md, LICENSE, THIRD_PARTY.md, utb.ps1 -Destination $package -Force
+          Copy-Item adapters, docs -Destination $package -Recurse -Force
+          Compress-Archive -Path (Join-Path $package '*') -DestinationPath (Join-Path $PWD 'UniversalTerminalBridge-windows-x64.zip') -Force
 
       - name: Upload Windows x64 build artifact
         uses: actions/upload-artifact@v4
