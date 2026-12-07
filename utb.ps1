@@ -180,6 +180,17 @@ function Install-Bridge {
         throw 'No active DelegationConsole CLSID was found. First set Windows Terminal as the current default terminal, or pass -ConsoleClsid with an installed OpenConsole host CLSID. The bridge deliberately does not guess or overwrite this console-host registration.'
     }
 
+    # Windows Terminal uses a paired console-host CLSID. Do not combine its
+    # terminal handoff adapter with the legacy Windows Console Host CLSID.
+    if ($target.Clsid -ieq $script:WindowsTerminalClsid -and
+        $consoleValue -ine '{2EACA947-7F5F-4CFA-BA87-8F7FBEEFBE69}') {
+        throw ("The current DelegationConsole CLSID ({0}) belongs to a different console host. " +
+            "For the Windows Terminal adapter, first open Windows Terminal > Settings > Startup " +
+            "and set Default terminal application to Windows Terminal. This sets the matching " +
+            "console host CLSID. Then rerun status and install. Expected DelegationConsole: " +
+            "{2EACA947-7F5F-4CFA-BA87-8F7FBEEFBE69}.") -f $consoleValue
+    }
+
     $existingHost = Get-RegValue "$($script:BridgeClsidKey)\LocalServer32" ''
     if ($existingHost.Exists -and $existingHost.Value.Trim('"') -ine $script:HostExe) {
         throw "Bridge CLSID is already owned by another executable: $($existingHost.Value). Remove that installation first."
