@@ -46,15 +46,17 @@ The build generates the MIDL header/proxy sources, compiles `UniversalTerminalBr
 
 ## First test: Windows Terminal as the routed target
 
-Keep Windows Terminal installed. First verify that it is the current default terminal (so its OpenConsole console-host registration is present). Then:
+UTB supports the Stable, Preview, and Canary Windows Terminal packages. Select the adapter matching the package you have set as the Windows default terminal:
 
 ```powershell
 .\utb.ps1 adapters
 .\utb.ps1 status
 .\utb.ps1 install windows-terminal
+# or: .\utb.ps1 install windows-terminal-preview
+# or: .\utb.ps1 install windows-terminal-canary
 ```
 
-The `install` command probes the target COM class before modifying the default. It leaves `DelegationConsole` alone unless `-ConsoleClsid` is explicitly supplied. It then sets `DelegationTerminal` to UTB's own CLSID. Windows Terminal remains the actual renderer; UTB simply forwards the handoff.
+The manager validates the paired `DelegationConsole` CLSID for each branded package before making changes. It probes the target COM class for `ITerminalHandoff3` before modifying the default, then sets `DelegationTerminal` to UTB's own CLSID while leaving `DelegationConsole` unchanged. The selected Windows Terminal package remains the renderer; UTB forwards the handoff.
 
 To select another compatible terminal:
 
