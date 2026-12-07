@@ -14,6 +14,13 @@ $ErrorActionPreference = 'Stop'
 $script:Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $script:HostExe = Join-Path $script:Root 'dist\UniversalTerminalBridgeHost.exe'
 $script:ProxyDll = Join-Path $script:Root 'dist\UniversalTerminalBridgeProxy.dll'
+# GitHub release artifacts place the binaries beside this script. Local builds
+# use .\dist; accept both layouts so the same manager works in either case.
+if (-not (Test-Path -LiteralPath $script:HostExe) -and
+    (Test-Path -LiteralPath (Join-Path $script:Root 'UniversalTerminalBridgeHost.exe'))) {
+    $script:HostExe = Join-Path $script:Root 'UniversalTerminalBridgeHost.exe'
+    $script:ProxyDll = Join-Path $script:Root 'UniversalTerminalBridgeProxy.dll'
+}
 $script:AdaptersFile = Join-Path $script:Root 'adapters\adapters.json'
 $script:BridgeClsid = '{DC2577AE-DA61-4AA1-8327-88AEF2BB1D21}'
 $script:ProxyClsid = '{D440045D-68E5-4902-9895-A16D0F1ED8C1}'
