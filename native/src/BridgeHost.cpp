@@ -115,15 +115,19 @@ public:
         if (!object) return E_POINTER;
         *object = nullptr;
 
+        Log(L"BridgeObject::QueryInterface requested IID " + GuidText(iid));
+
         if (IsEqualIID(iid, IID_IUnknown) || IsEqualIID(iid, __uuidof(ITerminalHandoff3))) {
             *object = static_cast<ITerminalHandoff3*>(this);
         } else if (IsEqualIID(iid, __uuidof(IDefaultTerminalMarker))) {
             *object = static_cast<IDefaultTerminalMarker*>(this);
         } else {
+            Log(L"BridgeObject::QueryInterface returned E_NOINTERFACE for " + GuidText(iid));
             return E_NOINTERFACE;
         }
 
         AddRef();
+        Log(L"BridgeObject::QueryInterface returned S_OK for " + GuidText(iid));
         return S_OK;
     }
 
@@ -148,7 +152,12 @@ public:
         HANDLE client,
         const TERMINAL_STARTUP_INFO* startupInfo) override
     {
-        if (!inPipe || !outPipe) return E_POINTER;
+        Log(L"EstablishPtyHandoff entered.");
+
+        if (!inPipe || !outPipe) {
+            Log(L"EstablishPtyHandoff rejected null output pointer.");
+            return E_POINTER;
+        }
         *inPipe = nullptr;
         *outPipe = nullptr;
 
@@ -165,6 +174,7 @@ public:
         }
 
         Log(L"Forwarding ITerminalHandoff3 session to target CLSID " + GuidText(targetClsid));
+        Log(L"Calling target->EstablishPtyHandoff.");
         hr = target->EstablishPtyHandoff(inPipe, outPipe, signal, reference, server, client, startupInfo);
         target->Release();
 
@@ -226,9 +236,15 @@ public:
         *object = nullptr;
         if (outer) return CLASS_E_NOAGGREGATION;
 
+        Log(L"BridgeClassFactory::CreateInstance invoked.");
         BridgeObject* instance = new (std::nothrow) BridgeObject();
-        if (!instance) return E_OUTOFMEMORY;
+        if (!instance) {
+            Log(L"BridgeClassFactory::CreateInstance failed: E_OUTOFMEMORY.");
+            return E_OUTOFMEMORY;
+        }
         HRESULT hr = instance->QueryInterface(iid, object);
+        Log(L"BridgeClassFactory::CreateInstance QueryInterface HRESULT=" +
+            std::to_wstring(static_cast<unsigned long>(hr)));
         instance->Release();
         return hr;
     }
@@ -280,6 +296,7 @@ int RunComServer()
     }
 
     Log(L"COM bridge host started and is listening.");
+    Log(L"COM class factory registered; waiting for activation requests.");
     MSG message{};
     while (GetMessageW(&message, nullptr, 0, 0) > 0) {
         TranslateMessage(&message);
