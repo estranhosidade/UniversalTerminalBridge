@@ -39,6 +39,16 @@ assert "0xD440045D, 0x68E5, 0x4902" in PROXY, "proxy CLSID bytes mismatch"
 
 windows_terminal = next(entry for entry in CATALOG["adapters"] if entry["id"] == "windows-terminal")
 assert windows_terminal["clsid"] == "{E12CFF52-A866-4C77-9A90-F570A7AA2C6B}"
+assert windows_terminal["consoleClsid"] == "{2EACA947-7F5F-4CFA-BA87-8F7FBEEFBE69}"
+
+windows_terminal_preview = next(entry for entry in CATALOG["adapters"] if entry["id"] == "windows-terminal-preview")
+assert windows_terminal_preview["clsid"] == "{86633F1F-6454-40EC-89CE-DA4EBA977EE2}"
+assert windows_terminal_preview["consoleClsid"] == "{06EC847C-C0A5-46B8-92CB-7C92F6E35CD5}"
+
+windows_terminal_canary = next(entry for entry in CATALOG["adapters"] if entry["id"] == "windows-terminal-canary")
+assert windows_terminal_canary["clsid"] == "{1706609C-A4CE-4C0D-B7D2-C19BF66398A5}"
+assert windows_terminal_canary["consoleClsid"] == "{A854D02A-F2FE-44A5-BB24-D03F4CF830D4}"
+assert "ConsoleClsid = [string]$match.consoleClsid" in PS
 assert next(entry for entry in CATALOG["adapters"] if entry["id"] == "tabby")["clsid"] is None
 
 print("UTB metadata checks passed.")
