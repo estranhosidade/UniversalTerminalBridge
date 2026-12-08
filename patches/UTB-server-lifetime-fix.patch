@@ -1,0 +1,71 @@
+--- a/native/src/TerminalAdapter.cpp
++++ b/native/src/TerminalAdapter.cpp
+@@ -252,6 +252,7 @@
+     UniqueHandle appOutputRead;
+     UniqueHandle signal;
+     UniqueHandle reference;
++    UniqueHandle server;
+     UniqueHandle client;
+     UniqueHandle stopEvent;
+     std::mutex transportWriteMutex;
+@@ -342,16 +343,34 @@
+         return;
+     }
+
+-    HANDLE waits[2] = { session->stopEvent.get(), session->client.get() };
+-    const DWORD waitCount = session->client ? 2 : 1;
++    HANDLE waits[3] = { session->stopEvent.get(), nullptr, nullptr };
++    DWORD serverWaitIndex = MAXDWORD;
++    DWORD clientWaitIndex = MAXDWORD;
++    DWORD waitCount = 1;
++    if (session->server) {
++        serverWaitIndex = waitCount;
++        waits[waitCount++] = session->server.get();
++    }
++    if (session->client) {
++        clientWaitIndex = waitCount;
++        waits[waitCount++] = session->client.get();
++    }
+     for (;;) {
+         const DWORD result = WaitForMultipleObjects(waitCount, waits, FALSE, 250);
+         if (result == WAIT_OBJECT_0) break;
+-        if (waitCount == 2 && result == WAIT_OBJECT_0 + 1) {
+-            Log(L"Original console process exited; closing bridged terminal session.");
++        if (serverWaitIndex != MAXDWORD && result == WAIT_OBJECT_0 + serverWaitIndex) {
++            Log(L"ConPTY server process exited; closing bridged terminal session.");
++            break;
++        }
++        if (clientWaitIndex != MAXDWORD && result == WAIT_OBJECT_0 + clientWaitIndex) {
++            Log(L"Original console client process exited; closing bridged terminal session.");
+             break;
+         }
+-        if (result == WAIT_FAILED) break;
++        if (result == WAIT_FAILED) {
++            Log(L"WaitForMultipleObjects failed while monitoring the ConPTY session: " +
++                std::to_wstring(GetLastError()));
++            break;
++        }
+     }
+
+     SetEvent(session->stopEvent.get());
+@@ -451,7 +470,7 @@
+         HANDLE* outPipe,
+         HANDLE signal,
+         HANDLE reference,
+-        HANDLE /*server*/,
++        HANDLE server,
+         HANDLE client,
+         const TERMINAL_STARTUP_INFO* startupInfo) override
+     {
+@@ -529,9 +548,10 @@
+         session->appOutputRead = std::move(bridgeOutputRead);
+         if (!DuplicateForSession(signal, session->signal) ||
+             !DuplicateForSession(reference, session->reference) ||
++            !DuplicateForSession(server, session->server) ||
+             !DuplicateForSession(client, session->client)) {
+             const DWORD error = GetLastError();
+-            Log(L"Could not duplicate a ConPTY lifetime/signal handle: " + std::to_wstring(error));
++            Log(L"Could not duplicate a ConPTY signal/lifetime handle: " + std::to_wstring(error));
+             return HRESULT_FROM_WIN32(error);
+         }
+         session->stopEvent.reset(CreateEventW(nullptr, TRUE, FALSE, nullptr));
